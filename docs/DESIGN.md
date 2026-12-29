@@ -27,6 +27,7 @@ The last row is new with the `2026-07-28` spec. Any proxy that authorizes on hea
 - A drop-in Streamable HTTP gateway: clients point at the gateway instead of the server.
 - Fully stateless request path, so it scales horizontally behind a plain load balancer. All state is in Postgres and Redis.
 - Deterministic, explainable decisions: every block or flag has a rule ID and evidence.
+- **Raw-JSON principle:** security decisions operate on raw upstream JSON. SDK models are used only to construct gateway-originated messages, because the SDK drops fields it doesn't know ([ADR 0001](adr/0001-mcp-sdk-choice.md), contract test (a)).
 - A public, reproducible benchmark with per-category precision/recall, end-to-end attack success rate (ASR) with and without the gateway, and latency overhead.
 
 **Non-goals (v1)**
@@ -59,7 +60,7 @@ The last row is new with the `2026-07-28` spec. Any proxy that authorizes on hea
 **`tools/list`**
 1. Return from the Redis cache if it's fresh (respecting upstream `ttlMs`; never share a `cacheScope: "private"` result across tenants).
 2. On a miss, forward upstream and get the tools.
-3. For each tool, compute a **fingerprint**: SHA-256 over RFC 8785 (JCS) canonical JSON of `{name, title, description, inputSchema, outputSchema, annotations}`.
+3. For each tool, compute a **fingerprint**: SHA-256 over RFC 8785 (JCS) canonical JSON of the **full raw tool object** as the upstream sent it, unknown fields included.
 4. Compare against `tool_pins`:
    - **Unknown tool** → run the detectors, store it as `quarantined`, and hide it from the client until an admin approves it.
    - **Pinned, same hash** → pass through.
@@ -94,6 +95,8 @@ Scanning happens **when a definition is first seen or changes**, not on every ca
 | T1 | Anomaly: description length or schema depth far outside the server's own baseline | ms | |
 | T2 | Embedding similarity to a known-attack corpus (pgvector) | ~10 ms | |
 | T3 | LLM judge (optional, off the hot path, approval-time only) | s | Advisory only; it never auto-approves |
+
+Detectors walk **every string value in the raw tool object recursively**, unknown fields included, not a fixed list of fields.
 
 Each finding records `{rule_id, severity, field_path, evidence_span, detector_tier}`. The approval CLI shows the exact span.
 
@@ -167,7 +170,7 @@ bench/
   runner.py          # detection metrics + end-to-end ASR + latency
   results/
 deploy/
-  docker-compose.yml # gateway ×2, nginx LB, postgres+pgvector, redis, jaeger, demo servers
+  docker-compose.yml # M0: gateway ×1, postgres+pgvector, redis, jaeger; M1: gateway ×2 + nginx LB; M6: demo servers
 ```
 
 ## 8. Stack
@@ -196,8 +199,10 @@ Python 3.12, uv, FastAPI + uvicorn, httpx, pydantic v2, SQLAlchemy 2.0 async + a
 | M6 | Benchmark, README results, architecture diagram, 3-minute demo video | `uv run poe bench` reproduces the published numbers |
 | v2 | stdio bridge, legacy protocol adapter, T2 embeddings, `subscriptions/listen`, small dashboard | |
 
+The compose stack grows with the milestones: nginx with 2 gateway replicas lands in **M1**, and the demo servers in **M6**.
+
 ## 11. Open questions to settle early
 
-1. Check that the `mcp` Python SDK's 2026-07-28 support covers what the gateway needs (MRTR types, `CacheableResult`, header handling). Otherwise, build our own JSON-RPC models from `schema.json`.
+1. *(Resolved in M0 by [ADR 0001](adr/0001-mcp-sdk-choice.md).)* Check that the `mcp` Python SDK's 2026-07-28 support covers what the gateway needs (MRTR types, `CacheableResult`, header handling). Otherwise, build our own JSON-RPC models from `schema.json`.
 2. Check whether target clients (Claude, Cursor) send MRTR input-response capabilities today. This decides how much the out-of-band approval fallback matters.
 3. Review prior art, including existing MCP scanners and gateways, and state clearly in the README how this differs: spec-native stateless design, MRTR approvals, signed state, and the public benchmark.
