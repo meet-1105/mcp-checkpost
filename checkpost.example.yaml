@@ -1,0 +1,11 @@
+# Example config for mcp-checkpost. Copy it outside any repo you open with an agent.
+# Check your copy with: uv run mcp-checkpost check-config --config <absolute path>
+version: 1
+
+servers:
+  # The name may use lowercase letters, digits and hyphens.
+  github:
+    command: npx
+    args: ["-y", "your-github-mcp-server"]
+    # Names only, never values. Each value comes from the gateway's own environment.
+    env: [GITHUB_TOKEN]
