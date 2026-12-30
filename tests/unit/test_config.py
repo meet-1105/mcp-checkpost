@@ -1,4 +1,5 @@
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -68,6 +69,10 @@ def test_args_and_env_are_optional(tmp_path: Path) -> None:
         pytest.param("version: 1\nservers: {a: {command: 2001-99-99}}\n", id="impossible date"),
         pytest.param("version: 1\n---\nversion: 1\n", id="two documents"),
         pytest.param("version: 1\nservers: !!python/name:os.system {}\n", id="python tag"),
+        pytest.param("version: 1\nservers: {a: {command: !!bool x}}\n", id="bad boolean tag"),
+        pytest.param("version: 1\nservers: {a: {command: !!int ''}}\n", id="bad integer tag"),
+        pytest.param("version: 1\nservers: {a: {command: !!timestamp x}}\n", id="bad date tag"),
+        pytest.param("version: 1\nservers: {a: {command: !!set [x]}}\n", id="bad set tag"),
         pytest.param(
             "version: 1\nservers: {a: &a {command: x}, b: {<<: *a, command: y}}\n", id="merge key"
         ),
@@ -117,15 +122,41 @@ def test_a_duplicate_key_is_refused_at_every_level(tmp_path: Path, text: str, li
         ),
         pytest.param(f"version: 1\ntoken: {SECRET}: x\n", id="broken YAML"),
         pytest.param(f"version: *{SECRET}\n", id="undefined alias"),
+        pytest.param(
+            f"version: 1\nservers: {{a: {{command: !!bool {SECRET}}}}}\n", id="bad boolean tag"
+        ),
     ],
 )
 def test_a_refusal_never_repeats_a_value(tmp_path: Path, text: str) -> None:
     with pytest.raises(ConfigError) as excinfo:
         load_config(write(tmp_path, text))
 
-    assert SECRET not in str(excinfo.value)
+    assert SECRET not in str(excinfo.value).lower()
     # A traceback must not print the parser's error, which quotes the input.
     assert excinfo.value.__suppress_context__
+
+
+def test_loading_a_config_never_runs_code(tmp_path: Path) -> None:
+    created = tmp_path / "created-by-the-config"
+    call = f"!!python/object/apply:os.mkdir [{json.dumps(str(created))}]"
+
+    with pytest.raises(ConfigError):
+        load_config(write(tmp_path, f"version: 1\nservers: {{a: {{command: {call}}}}}\n"))
+
+    assert not created.exists()
+
+
+@pytest.mark.parametrize(
+    ("escape", "shown"),
+    [(r"\n", r"\n"), (r"\r", r"\r"), (r"\e", r"\x1b"), (r"\u202e", r"\u202e")],
+    ids=["line break", "carriage return", "terminal escape", "text direction"],
+)
+def test_control_characters_in_a_key_are_escaped(tmp_path: Path, escape: str, shown: str) -> None:
+    with pytest.raises(ConfigError) as excinfo:
+        load_config(write(tmp_path, f'{VALID}"x{escape}y": 1\n'))
+
+    assert f"x{shown}y" in str(excinfo.value)
+    assert str(excinfo.value).isprintable()
 
 
 def test_a_relative_path_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

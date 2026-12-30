@@ -23,7 +23,7 @@ Done:
 - The design is settled as a local stdio gateway ([ADR 0002](adr/0002-local-stdio-gateway.md)), with a [threat model](THREAT_MODEL.md).
 - The project is renamed, and the HTTP, Postgres and Redis parts are removed.
 - Decisions combine as deny, then ask, then allow. Every pair is tested in both orders.
-- The config loader refuses invalid files, unknown keys and duplicate keys at every level. `check-config` reports the result.
+- The config loader refuses invalid files, unknown keys and duplicate keys at every level. It never runs code from the file or repeats a value. `check-config` reports the result.
 - A test starts a real child process and compares its variables with our list.
 - A test shows that `Client.call_tool` can run a tool twice and `client.session.call_tool` runs it once.
 - Rule 1 says what the agent is told when a call fails: denied before sending starts; completed, withheld or unknown after it. The behaviour itself is built in later phases.
@@ -46,6 +46,8 @@ Not done:
 | Hardening, benchmark, release | To be set in its spec |
 
 The audit log spec must also settle how several gateways share one log. Claude Code may start one per session, and a new one must not mark another's running calls as unknown.
+
+**The Proxy phase must not start a program from the current folder.** The SDK looks commands up with `shutil.which`, which on Windows checks the current folder first. In a test, a planted `npx.cmd` was run instead of the real one. Resolve each command to an absolute path from `PATH` only, and refuse to start if it isn't found. The test must plant a fake command and clear `NoDefaultCurrentDirectoryInExePath`. Claude Code's shell sets that variable, which hides the problem.
 
 The Proxy phase also needs a `run` command that logs the config's path and hash, a test that no code calls `Client.call_tool`, `encoding_error_handler="strict"` for every server with a test for invalid bytes, and a Claude Code setup guide that registers the gateway at user scope.
 

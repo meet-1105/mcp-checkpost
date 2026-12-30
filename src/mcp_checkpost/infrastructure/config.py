@@ -1,7 +1,8 @@
 """Loads ``checkpost.yaml``. Anything unexpected in the file is an error.
 
 Error messages give a location and a reason, never a value: a secret may be in the file by
-mistake, and messages end up in logs.
+mistake, and messages end up in logs. The location does include key names, so a secret used
+as a key would be shown.
 """
 
 import hashlib
@@ -99,13 +100,21 @@ def _parse(raw: bytes) -> object:
         mark = error.problem_mark
         where = f" at line {mark.line + 1}, column {mark.column + 1}" if mark else ""
         raise ConfigError(f"{problem}{where}") from None
-    except (yaml.YAMLError, ValueError, RecursionError):
+    except Exception:  # A bad tag, such as "!!int ''", can make PyYAML raise almost anything.
         raise ConfigError("the file is not valid UTF-8 YAML") from None
 
 
 def _describe(error: ValidationError) -> str:
     problems = error.errors(include_input=False, include_context=False, include_url=False)
     return "; ".join(
-        f"{'.'.join(str(part) for part in problem['loc']) or 'file'}: {problem['msg']}"
+        f"{'.'.join(_printable(str(part)) for part in problem['loc']) or 'file'}: {problem['msg']}"
         for problem in problems
+    )
+
+
+def _printable(text: str) -> str:
+    """Escape line breaks and other control characters, which could forge a log line."""
+    return "".join(
+        char if char.isprintable() else char.encode("unicode_escape").decode("ascii")
+        for char in text
     )

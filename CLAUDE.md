@@ -42,7 +42,7 @@ Contract test (a) in `tests/contract/test_mcp_sdk_contract.py` shows why: the SD
 
 `interfaces → infrastructure → application → domain`. Imports point inward only, enforced by import-linter (`uv run poe layers`).
 
-- `domain/`: pure decision logic. No I/O, and no `socket`, `sqlite3`, `subprocess`, `mcp` or `mcp_types`.
+- `domain/`: pure decision logic. No I/O, and no `asyncio`, `http`, `httpx2`, `os`, `socket`, `sqlite3`, `subprocess`, `urllib`, `mcp` or `mcp_types`.
 - `application/`: runs the checks in order; approvals. Imports only `domain`, with the same bans.
 - `infrastructure/`: stdio gateway, upstream servers, SQLite (standard library `sqlite3`), config loading.
 - `interfaces/`: the command line, kept thin.

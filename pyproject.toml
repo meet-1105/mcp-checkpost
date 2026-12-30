@@ -109,13 +109,19 @@ name = "domain does no I/O and uses no MCP modules"
 type = "forbidden"
 source_modules = ["mcp_checkpost.domain"]
 # mcp_types is the distribution behind mcp.types (see ADR 0001, decision 3).
-forbidden_modules = ["socket", "sqlite3", "subprocess", "mcp", "mcp_types"]
+forbidden_modules = [
+    "asyncio", "http", "httpx2", "os", "socket", "sqlite3", "subprocess", "urllib",
+    "mcp", "mcp_types",
+]
 
 [[tool.importlinter.contracts]]
 name = "application does no I/O and uses no MCP modules"
 type = "forbidden"
 source_modules = ["mcp_checkpost.application"]
-forbidden_modules = ["socket", "sqlite3", "subprocess", "mcp", "mcp_types"]
+forbidden_modules = [
+    "asyncio", "http", "httpx2", "os", "socket", "sqlite3", "subprocess", "urllib",
+    "mcp", "mcp_types",
+]
 
 [tool.poe.tasks]
 lint = { cmd = "ruff check .", help = "Lint with ruff" }

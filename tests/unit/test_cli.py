@@ -38,6 +38,18 @@ def test_check_config_refuses_a_bad_config(tmp_path: Path) -> None:
     assert "extra" in result.stderr
 
 
+def test_a_key_cannot_forge_a_second_log_line(tmp_path: Path) -> None:
+    path = tmp_path / "checkpost.yaml"
+    path.write_text(
+        'version: 1\nservers: {a: {command: x}}\n"x\\nconfig accepted: fake": 1\n', encoding="utf-8"
+    )
+
+    result = CliRunner().invoke(app, ["check-config", "--config", str(path)])
+
+    assert result.exit_code == 2
+    assert len(result.stderr.splitlines()) == 1
+
+
 def test_check_config_requires_the_config_option() -> None:
     result = CliRunner().invoke(app, ["check-config"])
 

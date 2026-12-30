@@ -24,6 +24,7 @@ Your files, credentials and accounts, when an AI agent uses them through MCP too
 - **A risky call.** Policy denies it or asks you.
 - **Private data leaking out.** Once private and untrusted data have both been read, an external call needs your approval.
 - **Reusing or altering an approval.** Each covers one exact call, once, for a limited time.
+- **A repo replacing a server's program.** On Windows, a bare command such as `npx` can run an `npx.cmd` from the current folder, with that server's secrets. The gateway must find each command itself and never look in the current folder. The Proxy phase builds this.
 - **Secrets reaching the wrong server.** Each server gets a fixed base list of variables plus the ones named for it.
 - **A repo supplying its own policy.** The config path is explicit and absolute, and the gateway is registered at user scope.
 
