@@ -15,8 +15,16 @@ Contract test (a) in `tests/contract/test_mcp_sdk_contract.py` shows why: the SD
 
 ## Security rules that must never break
 
-1. Deny by default on error: a crash, timeout, bad config or failed decision write means the call is denied. The one exception is a failed outcome write. The tool has already run, so never report the call as denied: return the real result, log the failure to stderr, and deny all further calls until audit writes work again.
-2. Order: validate, policy, data flow, approval, log the decision, forward, inspect, log the outcome. Both log entries carry the same call ID. A decision with no outcome means "outcome unknown".
+1. Deny by default on error. The boundary is the moment the gateway starts sending the call to the server.
+   - **Before it**, any failure means the call is denied and the tool did not run. That includes a crash, a timeout, a bad config and a failed decision write.
+   - **After it**, never say denied. The outcome is one of:
+     - **completed:** the server replied, including with its own error. Pass it on.
+     - **withheld:** the server replied, but inspection failed or blocked the result. Say that the call was completed and the result was withheld.
+     - **unknown:** a timeout, a cancellation, a server crash or a broken connection. Say that the tool may have run, and to check before trying again.
+   - Return withheld and unknown as tool errors.
+   - If the outcome write fails, still return the real outcome, log the failure to stderr, and deny all further calls until audit writes work again.
+   - If the gateway itself crashes, it cannot reply. At the next start, log every decision that was forwarded but has no outcome row as unknown.
+2. Order: validate, policy, data flow, approval, log the decision, forward, inspect, log the outcome. Both log entries carry the same call ID. A forwarded decision with no outcome row means unknown.
 3. deny beats ask, ask beats allow. Pinned tools that no policy rule mentions use the default: ask.
 4. The data-flow rule can only make a decision stricter.
 5. Check every tools/call. Hiding a tool from tools/list is not protection. A new or changed tool is hidden, and calls to it are denied, until a person pins it and restarts the gateway. The error must say so. Log hidden tools to stderr at startup.

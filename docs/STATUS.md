@@ -26,6 +26,7 @@ Done:
 - The config loader refuses invalid files, unknown keys and duplicate keys at every level. `check-config` reports the result.
 - A test starts a real child process and compares its variables with our list.
 - A test shows that `Client.call_tool` can run a tool twice and `client.session.call_tool` runs it once.
+- Rule 1 says what the agent is told when a call fails: denied before sending starts; completed, withheld or unknown after it. The behaviour itself is built in later phases.
 - Strict type checking in every layer, and import rules for I/O and MCP modules.
 
 Not done:
@@ -37,12 +38,14 @@ Not done:
 
 | Phase | Done when |
 |---|---|
-| Proxy | The same calls give the same results with and without the gateway, on 2026-07-28 and 2025-11-25 |
-| Policy and audit log | Each rule has allow, deny and bypass tests. Failed decision and outcome writes behave as rule 1 says. |
-| Pinning and inspection | A tool changed after pinning is blocked, and the error names the pin command and the restart |
+| Proxy | The same calls give the same results with and without the gateway, on 2026-07-28 and 2025-11-25. A timeout, a cancellation, a server crash and a broken connection each return unknown as a tool error, and the server sees the call only once. |
+| Policy and audit log | Each rule has allow, deny and bypass tests. Failed decision and outcome writes behave as rule 1 says, and the next start logs forwarded calls with no outcome as unknown. |
+| Pinning and inspection | A tool changed after pinning is blocked, and the error names the pin command and the restart. A blocked result and a failed inspection both return withheld as a tool error. |
 | Approval | Changed, reused, expired and declined approvals are refused |
 | Data flow | Private plus untrusted data forces a prompt before an external call |
 | Hardening, benchmark, release | To be set in its spec |
+
+The audit log spec must also settle how several gateways share one log. Claude Code may start one per session, and a new one must not mark another's running calls as unknown.
 
 The Proxy phase also needs a `run` command that logs the config's path and hash, a test that no code calls `Client.call_tool`, and a Claude Code setup guide that registers the gateway at user scope.
 
