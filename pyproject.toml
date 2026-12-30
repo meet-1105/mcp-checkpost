@@ -1,29 +1,19 @@
 [project]
-name = "mcp-bastion"
+name = "mcp-checkpost"
 version = "0.1.0"
-description = "Stateless security gateway for the Model Context Protocol (spec 2026-07-28)"
+description = "Local security gateway between one AI agent and its MCP servers"
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "meet-1105" }]
 dependencies = [
-    "alembic>=1.20.1,<2.0.0",
-    "asyncpg>=0.32.0,<0.33.0",
-    "fastapi>=0.165.0,<0.166.0",
-    "httpx>=0.28.1,<0.29.0",
     "mcp==2.3.0",
-    "opentelemetry-exporter-otlp>=1.45.2,<2.0.0",
-    "opentelemetry-sdk>=1.45.2,<2.0.0",
     "pydantic>=2.14.4,<3.0.0",
-    "pydantic-settings>=2.16.3,<3.0.0",
-    "redis>=8.2.0,<9.0.0",
-    "sqlalchemy[asyncio]>=2.1.9,<3.0.0",
-    "structlog>=26.1.0,<27.0.0",
+    "pyyaml>=6.0.4,<7.0.0",
     "typer>=0.29.2,<0.30.0",
-    "uvicorn[standard]>=0.54.0,<0.55.0",
 ]
 
 [project.scripts]
-bastion = "mcp_bastion.interfaces.cli.main:app"
+mcp-checkpost = "mcp_checkpost.interfaces.cli.main:app"
 
 [build-system]
 requires = ["uv_build>=0.13.0,<0.14.0"]
@@ -46,8 +36,8 @@ dev = [
     "pytest>=9.2.0,<10.0.0",
     "pytest-asyncio>=1.5.0,<2.0.0",
     "pytest-cov>=7.1.0,<8.0.0",
-    "respx>=0.23.1,<0.24.0",
     "ruff>=0.17.6,<0.18.0",
+    "types-pyyaml>=6.0.12.20261220,<7.0.0",
 ]
 
 [tool.ruff]
@@ -64,6 +54,12 @@ select = [
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# import-linter can't ban a submodule of an outside package, so ruff does (ADR 0001).
+"mcp.shared".msg = "Private to the SDK. Use public mcp or mcp_types names."
+"mcp_types._v2025_11_25".msg = "Private to the SDK. Use public mcp_types names."
+"mcp_types._v2026_07_28".msg = "Private to the SDK. Use public mcp_types names."
+
 [tool.ruff.lint.per-file-ignores]
 # PLR2004: literal status codes and counts are the point of an assertion.
 "tests/**" = ["S101", "D", "PLR2004"]
@@ -72,24 +68,7 @@ convention = "google"
 files = ["src", "tests"]
 plugins = ["pydantic.mypy"]
 python_version = "3.12"
-warn_unused_configs = true
-warn_redundant_casts = true
-
-# Every per-module flag that `--strict` turns on.
-[[tool.mypy.overrides]]
-module = ["mcp_bastion.domain.*", "mcp_bastion.application.*"]
-check_untyped_defs = true
-disallow_any_generics = true
-disallow_incomplete_defs = true
-disallow_subclassing_any = true
-disallow_untyped_calls = true
-disallow_untyped_decorators = true
-disallow_untyped_defs = true
-extra_checks = true
-implicit_reexport = false
-strict_equality = true
-warn_return_any = true
-warn_unused_ignores = true
+strict = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -99,10 +78,8 @@ addopts = ["--strict-markers", "--strict-config", "--import-mode=importlib"]
 xfail_strict = true
 
 [tool.coverage.run]
-source = ["mcp_bastion"]
+source = ["mcp_checkpost"]
 branch = true
-# Alembic runs these itself, against a real database.
-omit = ["*/infrastructure/db/migrations/*"]
 
 [tool.coverage.report]
 fail_under = 90
@@ -114,51 +91,31 @@ exclude_also = [
 ]
 
 [tool.importlinter]
-root_package = "mcp_bastion"
+root_package = "mcp_checkpost"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Layer order: interfaces -> infrastructure -> application -> domain"
 type = "layers"
 layers = [
-    "mcp_bastion.interfaces",
-    "mcp_bastion.infrastructure",
-    "mcp_bastion.application",
-    "mcp_bastion.domain",
+    "mcp_checkpost.interfaces",
+    "mcp_checkpost.infrastructure",
+    "mcp_checkpost.application",
+    "mcp_checkpost.domain",
 ]
 
 [[tool.importlinter.contracts]]
-name = "domain imports no other layer"
+name = "domain does no I/O and uses no MCP modules"
 type = "forbidden"
-source_modules = ["mcp_bastion.domain"]
-forbidden_modules = [
-    "mcp_bastion.application",
-    "mcp_bastion.infrastructure",
-    "mcp_bastion.interfaces",
-]
-
-[[tool.importlinter.contracts]]
-name = "application imports only domain"
-type = "forbidden"
-source_modules = ["mcp_bastion.application"]
-forbidden_modules = [
-    "mcp_bastion.infrastructure",
-    "mcp_bastion.interfaces",
-    "sqlalchemy", "redis", "httpx", "httpx2", "fastapi", "mcp", "mcp_types",
-]
-
-[[tool.importlinter.contracts]]
-name = "domain does no I/O and uses no frameworks or SDKs"
-type = "forbidden"
-source_modules = ["mcp_bastion.domain"]
+source_modules = ["mcp_checkpost.domain"]
 # mcp_types is the distribution behind mcp.types (see ADR 0001, decision 3).
-forbidden_modules = ["sqlalchemy", "redis", "httpx", "httpx2", "fastapi", "mcp", "mcp_types"]
+forbidden_modules = ["socket", "sqlite3", "subprocess", "mcp", "mcp_types"]
 
 [[tool.importlinter.contracts]]
-name = "domain and application receive settings through constructors"
+name = "application does no I/O and uses no MCP modules"
 type = "forbidden"
-source_modules = ["mcp_bastion.domain", "mcp_bastion.application"]
-forbidden_modules = ["mcp_bastion.config"]
+source_modules = ["mcp_checkpost.application"]
+forbidden_modules = ["socket", "sqlite3", "subprocess", "mcp", "mcp_types"]
 
 [tool.poe.tasks]
 lint = { cmd = "ruff check .", help = "Lint with ruff" }
@@ -168,5 +125,3 @@ typecheck = { cmd = "mypy", help = "Type-check with mypy" }
 layers = { cmd = "lint-imports", help = "Check the Clean Architecture import contracts" }
 test = { cmd = "pytest --cov", help = "Run the tests with coverage" }
 check = { sequence = ["lint", "format-check", "typecheck", "layers", "test"], help = "Everything CI runs" }
-up = { cmd = "docker compose -f deploy/docker-compose.yml up -d --build --wait", help = "Start the local stack" }
-down = { cmd = "docker compose -f deploy/docker-compose.yml down", help = "Stop the local stack" }

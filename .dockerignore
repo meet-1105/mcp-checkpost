@@ -1,7 +1,0 @@
-# Allow-list: nothing reaches the build context unless it is named here.
-*
-!pyproject.toml
-!uv.lock
-!README.md
-!src
-**/__pycache__

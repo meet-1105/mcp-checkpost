@@ -14,11 +14,12 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.12", "3.13"]
     env:
       UV_LOCKED: "1" # fail if uv.lock is out of date
@@ -32,32 +33,3 @@ jobs:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
       - run: uv run poe check
-
-  docker-build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: docker build -f deploy/Dockerfile -t mcp-bastion:ci .
-
-  compose-smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      COMPOSE_FILE: deploy/docker-compose.yml
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: docker compose config --quiet
-      - run: docker compose up -d --build --wait --wait-timeout 180
-      - name: Gateway answers /healthz
-        run: curl --fail --silent --show-error http://127.0.0.1:8080/healthz
-      - name: Gateway runs as a non-root user
-        run: test "$(docker compose exec -T gateway id -u)" = "10001"
-      - if: failure()
-        run: docker compose ps --all && docker compose logs
-      - if: always()
-        run: docker compose down --volumes

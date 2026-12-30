@@ -1,33 +1,45 @@
-# mcp-bastion
+# mcp-checkpost
 
-[![CI](https://github.com/meet-1105/mcp-bastion/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/meet-1105/mcp-bastion/actions/workflows/ci.yml)
+[![CI](https://github.com/meet-1105/mcp-checkpost/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/meet-1105/mcp-checkpost/actions/workflows/ci.yml)
 
-A stateless security gateway for the Model Context Protocol (spec `2026-07-28`), designed to sit between MCP clients and the servers they call. MCP clients trust whatever tool metadata a server sends. mcp-bastion is being built to check it.
+A local security gateway for the Model Context Protocol (MCP), designed to sit between one AI agent and its MCP servers and to allow, deny or ask you about each tool call.
 
-**Status: M0.** This is the project scaffold: tooling, CI and a local stack. The gateway serves `/healthz` and nothing else yet. It does not proxy or protect any traffic. Planned work is in the [roadmap](docs/ROADMAP.md).
+**Status: foundation only. It does not protect anything yet.** There is no gateway to connect an agent to. Today the project has a strict config loader, the rule for combining decisions, and tests of how the MCP SDK behaves. See the [status page](docs/STATUS.md) for what comes next.
 
 ## Quickstart
 
-You need [uv](https://docs.astral.sh/uv/). Docker is only needed for the local stack.
+You need [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync
-uv run poe check        # lint, format check, types, import layers, tests
-uv run bastion version
+uv run poe check              # lint, format check, types, import layers, tests
+uv run mcp-checkpost version
 ```
 
-Run the local stack (gateway, Postgres with pgvector, Redis, Jaeger):
+## Config
+
+Start from [checkpost.example.yaml](checkpost.example.yaml), then check your copy. The path must be absolute:
 
 ```sh
-uv run poe up
-curl http://localhost:8080/healthz
-uv run poe down
+uv run mcp-checkpost check-config --config /absolute/path/to/checkpost.yaml
 ```
 
-Jaeger's UI is at <http://localhost:16686>. The gateway doesn't send traces yet.
+An unknown key, a repeated key or a wrong type is refused, with exit code 2.
+
+### Environment variables
+
+mcp-checkpost needs no variables of its own. You set only the ones your config names under `env`, which the gateway will pass to that server. Put the name in the config, never the value.
+
+The example config names one:
+
+| Variable | Used by |
+|---|---|
+| `GITHUB_TOKEN` | The example `github` server |
 
 ## Documentation
 
 - [Design](docs/DESIGN.md)
-- [Roadmap](docs/ROADMAP.md)
+- [Threat model](docs/THREAT_MODEL.md), including what the gateway will not protect against
+- [Status](docs/STATUS.md)
 - [ADR 0001: use the official `mcp` SDK's types](docs/adr/0001-mcp-sdk-choice.md)
+- [ADR 0002: a local stdio gateway](docs/adr/0002-local-stdio-gateway.md)

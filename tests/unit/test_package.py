@@ -1,18 +1,15 @@
 import importlib
 import pkgutil
 
-import mcp_bastion
+import mcp_checkpost
 
 
 def test_every_module_imports() -> None:
     names = [
-        module.name
-        for module in pkgutil.walk_packages(mcp_bastion.__path__, "mcp_bastion.")
-        # Alembic executes these inside its own migration context.
-        if ".migrations" not in module.name
+        module.name for module in pkgutil.walk_packages(mcp_checkpost.__path__, "mcp_checkpost.")
     ]
 
     for name in names:
         importlib.import_module(name)
 
-    assert "mcp_bastion.domain.ports" in names
+    assert "mcp_checkpost.domain.ports" in names

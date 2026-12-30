@@ -2,6 +2,11 @@
 
 - **Status:** Accepted on 2026-11-30. Contract tests (b) to (d) pass against
   `mcp==2.3.0`.
+- **Amended on 2026-12-29 by [ADR 0002](0002-local-stdio-gateway.md).** The gateway
+  is now local and uses stdio. Decisions 1, 2, 3, 5 and 6 still stand. Decision 4
+  (our own check of HTTP headers) and the `httpx` question at the end no longer
+  apply. "DESIGN.md" below means the
+  [archived design](../archive/http-gateway-design.md).
 - **Date:** 2026-11-29
 - **Resolves:** DESIGN.md §11, open question 1
 
