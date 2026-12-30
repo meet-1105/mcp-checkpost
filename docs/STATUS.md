@@ -4,7 +4,7 @@ The only progress tracker for this project. "Done" needs a passing test or comma
 
 | Phase | Status |
 |---|---|
-| 0. Foundation | Partly done: only the SDK upgrade and the first CI run are open |
+| 0. Foundation | Partly done: only the first CI run is open |
 | 1. Proxy | Not started |
 | 2. Policy and audit log | Not started, except how decisions combine |
 | 3. Pinning and inspection | Not started |
@@ -27,11 +27,11 @@ Done:
 - A test starts a real child process and compares its variables with our list.
 - A test shows that `Client.call_tool` can run a tool twice and `client.session.call_tool` runs it once.
 - Rule 1 says what the agent is told when a call fails: denied before sending starts; completed, withheld or unknown after it. The behaviour itself is built in later phases.
+- `mcp` is at 2.4.1, and the contract tests pass on it. The base variable list gained six Windows system paths ([ADR 0001](adr/0001-mcp-sdk-choice.md)).
 - Strict type checking in every layer, and import rules for I/O and MCP modules.
 
 Not done:
 
-- Move `mcp` from 2.3.0 to 2.4.1, once the 7-day cool-down is over.
 - A first CI run on Windows and Linux. Everything so far ran on Windows only.
 
 ## Exit checks for the next phases
@@ -47,9 +47,9 @@ Not done:
 
 The audit log spec must also settle how several gateways share one log. Claude Code may start one per session, and a new one must not mark another's running calls as unknown.
 
-The Proxy phase also needs a `run` command that logs the config's path and hash, a test that no code calls `Client.call_tool`, and a Claude Code setup guide that registers the gateway at user scope.
+The Proxy phase also needs a `run` command that logs the config's path and hash, a test that no code calls `Client.call_tool`, `encoding_error_handler="strict"` for every server with a test for invalid bytes, and a Claude Code setup guide that registers the gateway at user scope.
 
 ## Known limits
 
-- Our base variable list matches SDK 2.3.0. The Linux list comes from reading the SDK, not from a run.
+- Our base variable list matches SDK 2.4.1. The Linux list comes from reading the SDK, not from a run.
 - The config accepts servers only. Policy keys are refused until the policy phase adds them.

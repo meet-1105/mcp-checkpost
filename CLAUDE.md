@@ -55,7 +55,7 @@ Python 3.12+, full type hints in every layer, Pydantic at the boundaries, pytest
 
 - Current spec: 2026-07-28. No initialize handshake, no Mcp-Session-Id. Older clients on 2025-11-25 still exist and must be handled. Automated tests use the SDK client on both versions.
 - Target clients: Claude Code first, then Cursor.
-- Use the official SDK v2 (package `mcp`, 2.4.1 or later 2.x; the move from 2.3.0 is the last step of phase 00). FastMCP from v1 is now called MCPServer. Do not write v1 code from memory: read the installed package in `.venv` and https://py.sdk.modelcontextprotocol.io.
+- Use the official SDK v2 (package `mcp`, 2.4.1 or later 2.x). FastMCP from v1 is now called MCPServer. Do not write v1 code from memory: read the installed package in `.venv` and https://py.sdk.modelcontextprotocol.io.
 - Use `mcp.server.lowlevel.Server` with `on_list_tools` and `on_call_tool` for the gateway side, and `mcp.Client` to connect to each upstream server. `mcp.Client` returns parsed models, so the HARD RULE means reading the raw JSON from its transport.
 - Approval has two paths, chosen by `ctx.protocol_version`:
   - 2026-07-28: return `mcp_types.InputRequiredResult` with `request_state`.

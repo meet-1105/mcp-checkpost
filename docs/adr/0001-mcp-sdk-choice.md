@@ -7,6 +7,9 @@
   (our own check of HTTP headers) and the `httpx` question at the end no longer
   apply. "DESIGN.md" below means the
   [archived design](../archive/http-gateway-design.md).
+- **SDK upgraded on 2026-12-30** from 2.3.0 to 2.4.1. See
+  [Upgrade to 2.4.1](#upgrade-to-241-2026-12-30). The findings and test results
+  before that section were recorded on 2.3.0.
 - **Date:** 2026-11-29
 - **Resolves:** DESIGN.md §11, open question 1
 
@@ -86,10 +89,30 @@ Two results shape the gateway:
 Not covered by these tests: the server-side claims above (stateless server
 path, `RequestStateCodec`, header rejection) and `Mcp-Param-*` headers.
 
+### Upgrade to 2.4.1 (2026-12-30)
+
+All the contract tests were run again on `mcp==2.4.1`. Results (a) to (d) are
+unchanged, and so is the behaviour below, which 2.3.0 also had:
+
+- **`Client.call_tool` still resends** a call once after `HEADER_MISMATCH`, so a
+  tool can run twice. `client.session.call_tool` runs it once and raises the error.
+
+Two defaults changed:
+
+- **More variables reach a server on Windows.** The SDK's default list grew from 12
+  names to 18. The new ones are `COMSPEC`, `PROGRAMDATA`, `PROGRAMFILES`,
+  `PROGRAMFILES(X86)`, `PROGRAMW6432` and `WINDIR`. All hold system paths, so our
+  list accepts them. The list for Linux did not change.
+- **Undecodable bytes from a server are now replaced** with U+FFFD, where 2.3.0
+  raised an error (`StdioServerParameters.encoding_error_handler`). Two different
+  tool definitions could then look the same, which would weaken a fingerprint. The
+  Proxy phase must set this option to `"strict"`. This comes from reading the SDK
+  and has no test yet.
+
 ## Decision
 
-1. **Use the SDK's types.** Depend on `mcp==2.3.0` and its matching
-   `mcp-types==2.3.0`, pinned exactly. We do not generate our own models from
+1. **Use the SDK's types.** Depend on `mcp==2.4.1` and its matching
+   `mcp-types==2.4.1`, pinned exactly. We do not generate our own models from
    `schema.json`.
 2. **Import only public names**: `mcp_types.*` and `mcp_types.jsonrpc.*`.
    Never import `mcp_types._v*`.

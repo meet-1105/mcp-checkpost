@@ -10,17 +10,23 @@ import sys
 WINDOWS_VARIABLES = frozenset(
     {
         "APPDATA",
+        "COMSPEC",
         "HOMEDRIVE",
         "HOMEPATH",
         "LOCALAPPDATA",
         "PATH",
         "PATHEXT",
         "PROCESSOR_ARCHITECTURE",
+        "PROGRAMDATA",
+        "PROGRAMFILES",
+        "PROGRAMFILES(X86)",
+        "PROGRAMW6432",
         "SYSTEMDRIVE",
         "SYSTEMROOT",
         "TEMP",
         "USERNAME",
         "USERPROFILE",
+        "WINDIR",
     }
 )
 POSIX_VARIABLES = frozenset({"HOME", "LOGNAME", "PATH", "SHELL", "TERM", "USER"})

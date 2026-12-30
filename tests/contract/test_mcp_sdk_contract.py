@@ -1,4 +1,4 @@
-"""What ``mcp==2.3.0`` actually does, proved by running it (ADR 0001).
+"""What ``mcp==2.4.1`` actually does, proved by running it (ADR 0001).
 
 Public SDK API only. If an SDK upgrade breaks a test here, revisit ADR 0001 before
 changing the assertion.
@@ -80,8 +80,8 @@ async def call_tool(upstream: RecordingUpstream, **client_options: Any) -> types
 
 
 def test_installed_sdk_is_the_version_under_contract() -> None:
-    assert version("mcp") == "2.3.0"
-    assert version("mcp-types") == "2.3.0"
+    assert version("mcp") == "2.4.1"
+    assert version("mcp-types") == "2.4.1"
 
 
 # (a) Unknown fields on a Tool. Security-critical: this is why fingerprints and detectors
